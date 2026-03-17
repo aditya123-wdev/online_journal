@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Twitter Profile | Fixed & Full Features</title>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'DM Sans', sans-serif; background: #f5f7fa; color: #14171a; }
+
+        /* Navbar */
+        .navbar {
+            display: flex; justify-content: space-between; align-items: center;
+            padding: 12px 24px; background: white; border-bottom: 1px solid #e1e8ed;
+            position: sticky; top: 0; z-index: 100;
+        }
+
+        /* Profile Header */
+        .profile-header { background: white; border-bottom: 1px solid #e1e8ed; }
+        .banner { height: 180px; background: linear-gradient(135deg, #1da1f2, #0d8bd9); }
+        .profile-info-container { max-width: 600px; margin: 0 auto; padding: 0 16px; position: relative; }
+
+        .avatar-wrapper {
+            position: absolute; top: -70px; left: 16px;
+            width: 130px; height: 130px; z-index: 5; cursor: pointer;
+        }
+        .profile-avatar { width: 100%; height: 100%; border-radius: 50%; border: 4px solid white; object-fit: cover; transition: filter 0.2s; }
+        .avatar-wrapper:hover .profile-avatar { filter: brightness(0.8); }
+        .avatar-overlay {
+            position: absolute; inset: 0; border-radius: 50%;
+            display: flex; align-items: center; justify-content: center;
+            background: rgba(0,0,0,0.2); opacity: 0; transition: 0.2s;
+        }
+        .avatar-wrapper:hover .avatar-overlay { opacity: 1; }
+
+        .edit-profile-btn {
+            float: right; margin-top: 12px; padding: 8px 16px;
+            border: 1px solid #cfd9de; border-radius: 20px; font-weight: 700;
+            background: white; cursor: pointer;
+        }
+
+        .profile-details { padding-top: 70px; margin-bottom: 20px; }
+        .profile-name { font-size: 22px; font-weight: 800; }
+        .profile-handle { color: #657786; font-size: 15px; }
+        .profile-bio { margin: 12px 0; font-size: 15px; line-height: 1.4; }
+
+        /* Tabs */
+        .tabs-container { display: flex; max-width: 600px; margin: 0 auto; }
+        .tab { 
+            flex: 1; padding: 16px; text-align: center; font-weight: 600; 
+            color: #657786; cursor: pointer; border-bottom: 3px solid transparent; 
+        }
+        .tab.active { color: #1da1f2; border-bottom-color: #1da1f2; }
+
+        /* Feed */
+        .feed-container { max-width: 600px; margin: 0 auto; background: white; min-height: 400px; }
+        .tweet-card { padding: 16px; border-bottom: 1px solid #eff3f4; }
+        .tweet-header { display: flex; gap: 12px; }
+        .tweet-pic { width: 48px; height: 48px; border-radius: 50%; object-fit: cover; }
+        .tweet-content { margin: 8px 0 12px 60px; font-size: 15px; }
+        
+        .tweet-actions { display: flex; gap: 40px; margin-left: 60px; }
+        .action { display: flex; align-items: center; gap: 6px; color: #657786; cursor: pointer; background: none; border: none; }
+        .action.liked { color: #e0245e; }
+
+        /* Modals */
+        .modal-overlay {
+            display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.6); 
+            z-index: 1000; align-items: center; justify-content: center; backdrop-filter: blur(4px);
+        }
+        .modal-overlay.active { display: flex; }
+        .modal-box { background: white; padding: 24px; border-radius: 16px; width: 90%; max-width: 400px; position: relative; }
+
+        /* Zoomed Photo Viewer */
+        #photoViewer img { max-width: 90vw; max-height: 80vh; border-radius: 50%; border: 5px solid white; box-shadow: 0 0 20px rgba(0,0,0,0.5); }
+
+        .upload-area {
+            border: 2px dashed #cfd9de; padding: 15px; text-align: center;
+            border-radius: 12px; margin-bottom: 15px; cursor: pointer;
+        }
+        .upload-area:hover { background: #f8fafd; border-color: #1da1f2; }
+    </style>
+</head>
+<body>
+
+    <nav class="navbar">
+        <div style="font-size: 20px; cursor: pointer;" onclick="location.reload()"><i class="fa-brands fa-twitter" style="color: rgb(116, 192, 252);"></i></div>
+        <div style="font-weight: bold;">Profile</div>
+        <div style="width: 20px;"></div>
+    </nav>
+
+    <div class="profile-header">
+        <div class="banner"></div>
+        <div class="profile-info-container">
+            <div class="avatar-wrapper" onclick="openZoom()">
+                <img src="https://www.flaticon.com/free-icon/user_3177440" class="profile-avatar" id="mainAvatar">
+                <div class="avatar-overlay">🔍</div>
+            </div>
+
+            <button class="edit-profile-btn" id="openEdit">Edit Profile</button>
+            
+            <div class="profile-details">
+                <div class="profile-name" id="displayName">Alex Dev</div>
+                <div class="profile-handle">@alex_builds</div>
+                <p class="profile-bio" id="displayBio">Frontend Wizard 🧙‍♂️ | Building things with React & Tailwind. | Click the photo to see it big!</p>
+            </div>
+        </div>
+
+        <div class="tabs-container">
+            <div class="tab active" onclick="switchTab('tweets', this)">Tweets</div>
+            <div class="tab" onclick="switchTab('media', this)">Media</div>
+        </div>
+    </div>
+
+    <div class="feed-container" id="feed"></div>
+
+    <div class="modal-overlay" id="photoViewer" onclick="closeZoom()">
+        <img id="enlargedPhoto" src="">
+    </div>
+
+    <div class="modal-overlay" id="editModal">
+        <div class="modal-box">
+            <h3 style="margin-bottom: 15px;">Edit Profile</h3>
+            <img id="previewAvatar" 
+            style="width:80px;height:80px;border-radius:50%;margin-bottom:10px;object-fit:cover;">
+            <div class="upload-area" onclick="document.getElementById('fileInput').click()">
+                <p style="font-size: 14px; color: #1da1f2; font-weight: bold;">📷 Change Profile Photo</p>
+                <input type="file" id="fileInput" hidden accept="image/*" onchange="previewImage(this)">
+            </div>
+
+            <label style="font-size: 12px; font-weight: bold; color: #657786;">NAME</label>
+            <input type="text" id="inputName" style="width:100%; padding:10px; margin: 5px 0 15px; border:1px solid #ddd; border-radius:8px;">
+            
+            <label style="font-size: 12px; font-weight: bold; color: #657786;">BIO</label>
+            <textarea id="inputBio" style="width:100%; padding:10px; margin: 5px 0 20px; border:1px solid #ddd; border-radius:8px; height: 80px;"></textarea>
+            
+            <button onclick="save()" style="width:100%; padding:12px; background:#1da1f2; color:white; border:none; border-radius:25px; font-weight:bold; cursor:pointer;">Save Changes</button>
+            <button onclick="closeModal()" style="width:100%; background:none; border:none; margin-top:10px; cursor:pointer; color:#657786">Cancel</button>
+        </div>
+    </div>
+
+    <script>
+
+const token = localStorage.getItem("token");
+
+function getUserIdFromToken(){
+    if(!token) window.location.href="home.html";
+    try{
+        const payload = JSON.parse(atob(token.split(".")[1]));
+        return payload.id;
+    }catch(err){
+        return null;
+    }
+}
+
+const myId = getUserIdFromToken();
+
+// GET PROFILE ID FROM URL
+const urlParams = new URLSearchParams(window.location.search);
+const profileId = urlParams.get("id");
+
+let tweets = [];
+
+// LOAD PROFILE DATA
+async function loadProfile(){
+
+    try{
+
+        const res = await fetch(`http://localhost:5000/api/auth/profile/${profileId}`,{
+            headers:{
+                Authorization:`Bearer ${token}`
+            }
+        });
+
+        const data = await res.json();
+
+        if(data.status !== 1){
+            alert("Failed to load profile");
+            return;
+        }
+
+        const user = data.user;
+        tweets = data.tweets || [];
+
+        // SET PROFILE INFO
+        document.getElementById("displayName").textContent = user.name;
+        document.querySelector(".profile-handle").textContent = "@" + user.username;
+        document.getElementById("displayBio").textContent = user.bio || "";
+
+        document.getElementById("mainAvatar").src =
+            user.profilePic
+            ? `http://localhost:5000${user.profilePic}`
+            : "https://www.flaticon.com/free-icon/user_3177440";
+
+        // HIDE EDIT BUTTON IF NOT MY PROFILE
+        if(myId !== profileId){
+            document.getElementById("openEdit").style.display = "none";
+        }
+
+        renderTweets();
+
+    }catch(err){
+        console.error(err);
+    }
+
+}
+
+function previewImage(input){
+    const file = input.files[0];
+    if(file){
+        const reader = new FileReader();
+        reader.onload = function(e){
+            document.getElementById("previewAvatar").src = e.target.result;
+        }
+        reader.readAsDataURL(file);
+    }
+}
+
+async function save(){
+    const name = document.getElementById("inputName").value;
+    const bio = document.getElementById("inputBio").value;
+    const file = document.getElementById("fileInput").files[0];
+
+    const formData = new FormData();
+    formData.append("name", name);
+    formData.append("bio", bio);
+    if(file){
+        formData.append("profilePic", file);
+    }
+    try{
+        const res = await fetch("http://localhost:5000/api/auth/updateProfile",{
+            method: "POST",
+            headers: {
+                Authorization: `Bearer ${token}`
+            },
+            body: formData
+        });
+        const data = await res.json();
+        if(data.status === 1){
+
+    document.getElementById("displayName").textContent = data.user.name;
+    document.getElementById("displayBio").textContent = data.user.bio;
+
+    if(data.user.profilePic){
+        document.getElementById("mainAvatar").src =
+            `http://localhost:5000${data.user.profilePic}`;
+    }
+
+    closeModal();
+}else{ alert(data.msg); }
+    }catch(err){
+        console.error(err);
+    }
+}
+
+function renderMedia(media){
+
+    const container = document.getElementById("feed");
+
+    container.innerHTML =
+        '<div style="display:grid;grid-template-columns:1fr 1fr;gap:2px;">' +
+        media.map(m => `
+            <img src="http://localhost:5000${m.image}" 
+                style="width:100%;aspect-ratio:1;object-fit:cover;cursor:pointer;"
+                onclick="openImage('http://localhost:5000${m.image}')">
+        `).join("") +
+        '</div>';
+
+}
+
+// RENDER TWEETS
+function renderTweets(){
+
+    const container = document.getElementById("feed");
+
+    container.innerHTML = tweets.map(t => `
+        <div class="tweet-card">
+
+            <div class="tweet-header">
+                <img src="http://localhost:5000${t.author.profilePic}" class="tweet-pic">
+                <div>
+                    <strong>${t.author.username}</strong>
+                    <span style="color:#657786">
+                        • ${new Date(t.createdAt).toLocaleDateString()}
+                    </span>
+                </div>
+            </div>
+
+            <div class="tweet-content">
+                ${t.text}
+            </div>
+
+            ${t.image ? `<img src="http://localhost:5000${t.image}" style="width:100%;border-radius:12px;margin-top:10px;">` : ""}
+
+            <div class="tweet-actions">
+                <button class="action">💬 ${t.comments ? t.comments.length : 0}</button>
+                <button class="action">❤️ ${t.likes ? t.likes.length : 0}</button>
+            </div>
+
+        </div>
+    `).join("");
+
+}
+
+function openImage(src){
+    document.getElementById("enlargedPhoto").src = src;
+    document.getElementById("photoViewer").classList.add("active");
+}
+
+// --- ZOOM LOGIC ---
+function openZoom(){
+    const modal = document.getElementById("photoViewer");
+    document.getElementById("enlargedPhoto").src =
+        document.getElementById("mainAvatar").src;
+    modal.classList.add("active");
+}
+
+function closeZoom(){
+    document.getElementById("photoViewer").classList.remove("active");
+}
+
+function switchTab(type, el){
+
+    document.querySelectorAll(".tab").forEach(t => t.classList.remove("active"));
+    el.classList.add("active");
+
+    if(type === "tweets"){
+        renderTweets();
+    }
+
+    if(type === "media"){
+        getMedia();
+    }
+}
+
+async function getMedia(){
+
+    try{
+
+        const res = await fetch(`http://localhost:5000/api/auth/media/${profileId}`,{
+            headers:{
+                Authorization:`Bearer ${token}`
+            }
+        });
+
+        const data = await res.json();
+        renderMedia(data.media || []);
+        console.log(data);
+
+    }catch(err){
+        console.error(err);
+    }
+
+}
+
+
+// --- EDIT PROFILE MODAL ---
+const editModal = document.getElementById("editModal");
+
+document.getElementById("openEdit").onclick = () => {
+
+    document.getElementById("inputName").value =
+        document.getElementById("displayName").textContent;
+
+    document.getElementById("inputBio").value =
+        document.getElementById("displayBio").textContent;
+
+    editModal.classList.add("active");
+
+};
+
+function closeModal(){
+    editModal.classList.remove("active");
+}
+
+
+// LOAD PROFILE WHEN PAGE OPENS
+loadProfile();
+
+</script>
+</body>
+</html>

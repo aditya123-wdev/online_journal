@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Search Users | Twitter Clone</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+    <style>
+        :root { --blue: #1da1f2; --gray: #657786; --border: #e1e8ed; }
+        body { font-family: sans-serif; background: #f5f8fa; margin: 0; padding-bottom: 70px; }
+
+        /* Search Header */
+        .search-header {
+            background: white; padding: 15px;
+            position: sticky; top: 0; border-bottom: 1px solid var(--border);
+            display: flex; gap: 10px; align-items: center;
+        }
+
+        .search-input-wrapper {
+            flex: 1; position: relative;
+        }
+
+        .search-input-wrapper i {
+            position: absolute; left: 15px; top: 50%;
+            transform: translateY(-50%); color: var(--gray);
+        }
+
+        #searchInput {
+            width: 100%; padding: 12px 12px 12px 40px;
+            border-radius: 25px; border: 1px solid var(--border);
+            background: #eff3f4; outline: none; font-size: 16px;
+        }
+
+        #searchInput:focus { background: white; border-color: var(--blue); }
+
+        /* Results */
+        .results-container { max-width: 600px; margin: 0 auto; background: white; min-height: 100vh; }
+        
+        .user-card {
+            display: flex; align-items: center; padding: 15px;
+            border-bottom: 1px solid var(--border);
+            cursor: pointer; transition: 0.2s;
+        }
+
+        .user-card:hover { background: #f7f9f9; }
+
+        .avatar { width: 50px; height: 50px; border-radius: 50%; object-fit: cover; margin-right: 12px; }
+        
+        .info { flex: 1; }
+        .name { font-weight: bold; font-size: 16px; }
+        .username { color: var(--gray); font-size: 14px; }
+        .bio { font-size: 14px; margin-top: 4px; color: #14171a; }
+
+        /* Bottom Nav */
+        .bottom-nav {
+            position: fixed; bottom: 0; width: 100%; height: 60px;
+            background: white; border-top: 1px solid var(--border);
+            display: flex; justify-content: space-around; align-items: center;
+        }
+        .nav-item { border: none; background: none; color: var(--gray); cursor: pointer; text-align: center; font-size: 12px;}
+        .nav-item i { font-size: 20px; display: block; margin-bottom: 2px;}
+        .active { color: var(--blue); }
+    </style>
+</head>
+<body>
+
+    <div class="search-header">
+        <div class="search-input-wrapper">
+            <i class="fa-solid fa-magnifying-glass"></i>
+            <input type="text" id="searchInput" placeholder="Search for people..." oninput="debounceSearch()">
+        </div>
+    </div>
+
+    <div class="results-container" id="results">
+        <p style="text-align: center; color: var(--gray); padding-top: 50px;">Try searching for a name or @username</p>
+    </div>
+
+    <nav class="bottom-nav">
+        <button class="nav-item" onclick="location.href='index.html'"><i class="fa-solid fa-house"></i>Home</button>
+        <button class="nav-item active"><i class="fa-solid fa-magnifying-glass"></i>Search</button>
+        <button class="nav-item" onclick="location.href='profile.html'"><i class="fa-solid fa-user"></i>Profile</button>
+    </nav>
+
+    <script>
+        const token = localStorage.getItem('token');
+        let searchTimer;
+
+        // Debounce prevents calling the API on every single keystroke (saves server power)
+        function debounceSearch() {
+            clearTimeout(searchTimer);
+            searchTimer = setTimeout(performSearch, 300); 
+        }
+
+        async function performSearch() {
+            const query = document.getElementById('searchInput').value.trim();
+            const container = document.getElementById('results');
+
+            if (query.length === 0) {
+                container.innerHTML = '<p style="text-align: center; color: var(--gray); padding-top: 50px;">Type something to search...</p>';
+                return;
+            }
+
+            try {
+                const res = await fetch(`http://localhost:5000/api/auth/search?q=${query}`, {
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+                const data = await res.json();
+
+                if (data.users && data.users.length > 0) {
+                    container.innerHTML = data.users.map(user => `
+                        <div class="user-card" onclick="openUserProfile('${user._id}')">
+                            <img src="${user.profilePic ? 'http://localhost:5000' + user.profilePic : 'https://abs.twimg.com/sticky/default_profile_images/default_profile_400x400.png'}" 
+                                 class="avatar" 
+                                 onerror="this.src='https://abs.twimg.com/sticky/default_profile_images/default_profile_400x400.png'">
+                            <div class="info">
+                                <div class="name">${user.name}</div>
+                                <div class="username">@${user.username}</div>
+                                <div class="bio">${user.bio || ''}</div>
+                            </div>
+                            <i class="fa-solid fa-chevron-right" style="color: #ccd6dd;"></i>
+                        </div>
+                    `).join('');
+                } else {
+                    container.innerHTML = '<p style="text-align: center; color: var(--gray); padding-top: 50px;">No users found.</p>';
+                }
+            } catch (err) {
+                console.error("Search error:", err);
+            }
+        }
+
+        function openUserProfile(id) {
+            // Sends the ID to profile.html via URL parameter
+            window.location.href = `profile.html?id=${id}`;
+        }
+    </script>
+</body>
+</html>
